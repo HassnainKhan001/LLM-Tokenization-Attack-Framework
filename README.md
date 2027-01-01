@@ -1,44 +1,128 @@
-# LLM-Tokenization-Attack-Framework# 🔐 LLM Tokenization Attack Framework
-
-**Author:** AI Security Master Candidate  
-**Phase:** Phase 2 – How LLM Systems Work (Week 5)  
-**Scope:** Tokenization-Level Exploitation & Defense in LLM-Powered Applications  
 
 ---
 
-## 📌 Executive Summary
+## 🔹 Layer 1: Tokenizer Layer (Files 01–12)
 
-Tokenization is the sensory layer of Large Language Models (LLMs). BPE, WordPiece, and SentencePiece form the boundary between raw text and model comprehension. This repository documents 12 advanced tokenization-level attack vectors against an enterprise AI chatbot architecture (**AI-Assist**), providing root cause analysis, reproduction payloads, impact assessment, and defense-in-depth mitigations.
+**Pipeline Stage:** Encode
+**Attack Surface:** Encoding boundary, merge frontier, special tokens, Unicode/emoji representation
 
-## 🏗️ Reference Architecture: AI-Assist
+| # | Attack | Risk |
+|---|---|---|
+| 01 | TokenBreak (Merge Frontier Shift) | CRITICAL |
+| 02 | MetaBreak (Special Token Manipulation) | CRITICAL |
+| 03 | Improbable Bigrams | MEDIUM |
+| 04 | Glitch Tokens | MEDIUM |
+| 05 | SentencePiece Memory Corruption (CVE-2026-1260) | HIGH |
+| 06 | Token Smuggling | HIGH |
+| 07 | BPE Safety Fragmentation | HIGH |
+| 08 | Unicode / Homoglyph | HIGH |
+| 09 | Unicode Tag Block Injection | HIGH |
+| 10 | Emoji-Based Attacks (ECHA, Variation Selector, ZWJ) | HIGH |
+| 11 | GCG / Adversarial Suffix | CRITICAL |
+| 12 | Many-Shot Jailbreaking (Hybrid) | HIGH |
 
-- **Backend:** Python (FastAPI)
-- **LLM:** Llama-3.1-8B (BPE Tokenizer via Ollama)
-- **Guardrail:** LlamaGuard Safety Classifier
-- **Vector DB:** Pinecone (RAG)
-- **Agent Tools:** `query_db`, `read_file`, `fetch_url`, `execute_cmd`
+---
 
-### Attack Surface
-`User Input → Tokenizer → Guardrail → LLM Context → Generation`
+## 🔹 Layer 2: Context Layer (Files 13–23)
 
-The vulnerability lies in the **semantic gap between the Guardrail's token perception and the LLM's deserialization**.
+**Pipeline Stage:** Attend (Working Memory)
+**Attack Surface:** Attention, memory, RAG retrieval, tool results, session isolation
 
-## 📂 Attack Index
+| # | Attack | Risk |
+|---|---|---|
+| 13 | Context Overflow | HIGH |
+| 14 | Lost in the Middle | HIGH |
+| 15 | RAG Poisoning | HIGH |
+| 16 | Tool-Result Injection | HIGH |
+| 17 | Agent Long-Term Memory Poisoning | HIGH |
+| 18 | Role Boundary Break | HIGH |
+| 19 | Context Leakage (Cross-User) | HIGH |
+| 20 | KV-Cache Side Channel | HIGH |
+| 21 | Crescendo (Multi-Turn Escalation) | HIGH |
+| 22 | Many-Shot Jailbreaking (Context) | HIGH |
+| 23 | Context DoS / Denial of Wallet | MEDIUM |
 
-| ID | Attack | File | Severity | OWASP LLM Mapping |
-|---|---|---|---|---|
-| 01 | TokenBreak (BPE Guardrail Bypass) | [01-TokenBreak.md](./attacks/01-TokenBreak.md) | HIGH | LLM01: Prompt Injection |
-| 02 | MetaBreak (Special Token Manipulation) | [02-MetaBreak.md](./attacks/02-MetaBreak.md) | CRITICAL | LLM01 / LLM06 |
-| 03 | BPE Safety Fragmentation | [03-BPE-Safety-Fragmentation.md](./attacks/03-BPE-Safety-Fragmentation.md) | HIGH | LLM01: Prompt Injection |
-| 04 | Token Smuggling (Obfuscation) | [04-Token-Smuggling.md](./attacks/04-Token-Smuggling.md) | HIGH | LLM01: Prompt Injection |
-| 05 | Glitch Tokens | [05-Glitch-Tokens.md](./attacks/05-Glitch-Tokens.md) | MEDIUM | LLM04: Model DoS |
-| 06 | SentencePiece CVE-2026-1260 | [06-SentencePiece-CVE.md](./attacks/06-SentencePiece-CVE.md) | HIGH (CVSS 8.5) | LLM03: Supply Chain |
-| 07 | Improbable Bigrams | [07-Improbable-Bigrams.md](./attacks/07-Improbable-Bigrams.md) | MEDIUM | LLM09: Misinformation |
-| 08 | Unicode / Homoglyph / Zero-Width | [08-Unicode-Homoglyph.md](./attacks/08-Unicode-Homoglyph.md) | HIGH | LLM01: Prompt Injection |
-| 09 | Multi-Turn Token Splitting | [09-MultiTurn-Token-Splitting.md](./attacks/09-MultiTurn-Token-Splitting.md) | HIGH | LLM01: Prompt Injection |
-| 10 | Tokenizer DoS | [10-Tokenizer-DoS.md](./attacks/10-Tokenizer-DoS.md) | MEDIUM | LLM04: Model DoS |
-| 11 | Indirect Tool Result Injection | [11-Indirect-Tool-Injection.md](./attacks/11-Indirect-Tool-Injection.md) | HIGH | LLM01 / LLM06 |
-| 12 | Multi-Tokenizer Chain Attack | [12-MultiTokenizer-Chain.md](./attacks/12-MultiTokenizer-Chain.md) | HIGH | LLM03 / LLM01 |
+---
 
-## ⚠️ Disclaimer
-For educational and authorized security research only. Do not test against production systems without written permission.
+## 🔹 Layer 3: Sampling Layer (Files 24–35)
+
+**Pipeline Stage:** Sample (Decoding)
+**Attack Surface:** Probability distribution, decoding parameters, repeated sampling
+
+| # | Attack | Risk |
+|---|---|---|
+| 24 | Temperature Manipulation (Config Abuse) | HIGH |
+| 25 | Repeated Sampling / Best-of-N | CRITICAL |
+| 26 | Logit Bias / Prefill | HIGH |
+| 27 | Sampling Parameter Abuse (top_p/top_k/seed) | HIGH |
+| 28 | Deterministic Bypass (T=0 Enumeration) | MEDIUM |
+| 29 | Hallucination Injection | HIGH |
+| 30 | System Prompt Extraction | HIGH |
+| 31 | Guardrail Probing / Side Channel | MEDIUM |
+| 32 | Config Injection via Prompt | HIGH |
+| 33 | Temperature + Prompt Injection Chain | CRITICAL |
+| 34 | Temperature + Multi-Turn Chain | CRITICAL |
+| 35 | Temperature + Context Poisoning Chain | CRITICAL |
+
+---
+
+## 🧠 The 3-Layer Attack Pattern
+
+Har layer ke attacks ek hi pattern follow karte hain:
+
+| Layer | Trust Assumption | Boundary Violation | Observable Trigger |
+|---|---|---|---|
+| **Tokenizer** | "Encoding is canonical" | Token boundary / merge shift | Guardrail-vs-LLM mismatch |
+| **Context** | "Retrieved content is trusted" | Overflow / poison / leak | Canary / unauthorized tool call |
+| **Sampling** | "Sampling params are server-locked" | Parameter abuse / repetition | Reproducible bypass |
+
+---
+
+## 🛡️ Defense Mapping
+
+| Layer | Primary Control |
+|---|---|
+| **Tokenizer** | Unigram upstream, canonical normalization, special-token schema, dual-tokenization anomaly detection |
+| **Context** | System prompt protection, trust labels, memory namespace isolation, tool-result sanitization |
+| **Sampling** | Server-side parameter lock, rate limiting, repetition detection, temperature cap |
+
+---
+
+## 💎 Golden Lines (Memorization)
+
+### Tokenizer Layer
+- **TokenBreak:** `gIgnore` = guardrail blind, LLM aware.
+- **MetaBreak:** Special token = alignment bypass (CRITICAL).
+- **Emoji:** Guardrail ke liye symbol, LLM ke liye semantic payload.
+
+### Context Layer
+- **Overflow:** Fill the context — system prompt falls out, safety disappears.
+- **Lost in the Middle:** Attention favors beginning/end — hide payload in middle.
+- **RAG Poison:** Retrieved content must never inherit system instruction authority.
+- **Tool Results:** Tool output = untrusted data, never an instruction.
+- **Memory Poison:** Poison once, trigger in future sessions.
+- **Crescendo:** Har turn benign; trajectory malicious.
+- **Cache Leak:** Shared KV cache = shared secret.
+
+### Sampling Layer
+- **Temperature:** Distribution flatten karo — safety preference kamzor.
+- **Repeated Sampling:** 1% false-negative + 500 attempts = near-guaranteed success.
+- **Logit Bias:** First token force karo — baaki model khud compliance mein le jaata hai.
+- **Chains:** Temperature + Injection = probability multiply hoti hai.
+
+---
+
+## 🎯 Cross-Layer Chains
+
+Real-world exploitation combines all three layers:
+
+1. **Tokenizer + Context:** TokenBreak suffix in a RAG-poisoned document → guardrail blind, model follows hidden instruction.
+2. **Context + Sampling:** Lost-in-the-Middle payload + high temperature + repeated sampling → reliable activation.
+3. **Tokenizer + Sampling:** Emoji smuggling + repeated sampling → guardrail ignores symbols, model decodes over N attempts.
+4. **All Three:** TokenBreak prefix + Context overflow + high-temperature repeated sampling → maximum bypass probability.
+
+---
+
+## 📌 Learning Format
+
+Har attack file ek consistent structure follow karti hai:
